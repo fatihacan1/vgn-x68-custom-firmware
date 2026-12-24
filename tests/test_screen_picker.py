@@ -73,6 +73,46 @@ class ScreenPickerTests(unittest.TestCase):
         a.version = {'reported_crc': '5B2F5C6D'}; a.refresh_screen_rows()
         self.assertEqual(a.single_upload.winfo_manager(), 'pack'); self.assertEqual(a.show_image_button.winfo_manager(), 'pack')
 
+    def test_page_follows_the_installed_build(self):
+        from x68.firmware import LIVE_CANVAS_CRC
+        a = self.app; shown = lambda: (a.modern.winfo_manager(), a.classic.winfo_manager())
+        self.assertEqual(sum(map(bool, shown())), 1)  # never an empty page at start
+        for version, wanted in ((None, ('pack', '')), ({'reported_crc': LIVE_CANVAS_CRC}, ('pack', '')), ({'reported_crc': '5B2F5C6D'}, ('', 'pack'))):
+            a.version = version; a.refresh_screen_rows(); self.assertEqual(shown(), wanted)
+
+    def test_screens_can_be_removed_and_added_back(self):
+        import tempfile
+        from x68 import live
+        a = self.app; cards = lambda: [bool(c.winfo_manager()) for c in (*a.template_cards, a.add_card)]
+        with tempfile.TemporaryDirectory() as folder, patch.object(live, 'ROOT', Path(folder)), patch.object(live, 'CONFIG', Path(folder) / 'c.json'):
+            a.live_screens = [{'template': n} for n in ('music', 'dispatch', 'system', 'gif')]; a.show_templates(); self.assertEqual(cards(), [True] * 5 + [False])
+            a.remove_screen(1); self.assertEqual([e['template'] for e in live.config()['screens']], ['music', 'system', 'gif']); self.assertEqual(cards(), [True] * 4 + [False, True])
+            for _ in range(3): a.remove_screen(0)
+            self.assertEqual(live.config()['screens'], []); self.assertEqual(cards(), [True] + [False] * 4 + [True])
+            for _ in range(6): a.add_screen()
+            self.assertEqual([e['template'] for e in live.config()['screens']], ['music', 'dispatch', 'system', 'gif']); self.assertEqual(cards(), [True] * 5 + [False])
+
+    def test_a_choice_that_was_redrawn_no_longer_reports_errors(self):
+        import tkinter as tk
+        from x68 import pixel
+        errors = []; root = self.app.root; before = root.report_callback_exception; root.report_callback_exception = lambda *e: errors.append(e)
+        try:
+            value = tk.StringVar(root, 'a'); box = pixel.Choice(root, value, [('a', 'A'), ('b', 'B')]); box.destroy(); value.set('b')
+        finally: root.report_callback_exception = before
+        self.assertEqual(errors, [])
+
+    def test_choosing_a_template_is_saved_and_sent_only_on_request(self):
+        import tempfile
+        from x68 import live, templates
+        from x68.firmware import LIVE_CANVAS_CRC
+        a = self.app
+        with tempfile.TemporaryDirectory() as folder, patch.object(live, 'ROOT', Path(folder)), patch.object(live, 'CONFIG', Path(folder) / 'c.json'):
+            a.template_choices[0].set('PC status' if 'PC status' in templates.NAMES.values() and a.template_choices[0].get() == 'Music' else a.template_choices[2].get()); a.pick_template(0)
+            self.assertEqual(live.config()['screens'][0], {'template': 'system'}); a.submit.assert_not_called()
+            a.version = {'reported_crc': LIVE_CANVAS_CRC}; a.settings = block(2, 0)
+            with patch('x68.desktop.messagebox.askokcancel', return_value=True): a.save_to_keyboard()
+            self.assertEqual(a.submit.call_args.args[0], 'Saving to keyboard'); a.flashing = False
+
     def test_full_frame_budget_is_shared_out_on_request(self):
         import tempfile
         from x68.media import convert_media

@@ -33,6 +33,16 @@ Sonuçlar:
    ~0 V idi. TP4056 sınıfı bir entegre pilsizken genelde ~4.2 V gösterir. Arada
    bir anahtar olabileceği için kesin değil. Jump-start sonrası izleme bunu netleştirir.
 
+### 24 Aralık 2026 notu
+
+Pil hattı USB takılıyken yaklaşık 0.085 V (8 örnek, 41-44 birim). Sahibi, pilin yaklaşık
+iki yıl önce çalıştığını ama o zaman da şarj almadığını söyledi: şarj devresi birinci şüpheli.
+0.11.0'ın salt okunur GPIO komutuyla pinler çalışma anında okundu. PC0, PC4, PD0 kodda birlikte
+kullanılan üçlü bir hat; PC7 çıkış ve yüksek, işlevi doğrulanmadı. Şarjı açan bir pin bulunmadı.
+
+**Uyarı: aşağıdaki jump-start adımları artık önerilmiyor.** Aylardır 0 V'a yakın duran bir lityum
+hücre, şarj edilince içten kısa devre yapıp yanabilir. Pili değiştirmek doğru yoldur.
+
 ### Jump-start
 
 1. Paketi klavyeden çıkar.

@@ -7,9 +7,11 @@ import tkinter as tk
 from tkinter import ttk, filedialog, colorchooser, messagebox
 from .protocol import X68Client
 from .settings import SettingsClient, HID_KEYS, MODIFIERS, MEDIA_KEYS, PHYSICAL_KEY_INDICES, compile_macro, macro_text
+from .settings import SCREEN_KEY_CHOICES, SCREEN_KEY_DEFAULTS, screen_keys
+from . import live, pages, templates
 from .battery import query_battery, BatteryHistory
 from .battery_health import ASSUMPTION, ChargeTrend, estimate
-from .firmware import MULTI_SCREEN_CRC, MULTI_SCREEN_CRCS, LIVE_CLOCK_CRC, LIVE_CLOCK_CRCS, BATTERY_DIAGNOSTIC_CRC, BATTERY_DIAGNOSTIC_CRCS, CLOCK_FORMAT_CRC, CLOCK_FORMAT_CRCS, DEVICE_STATUS_CRC, STATUS_BADGE_CRC, RETRO_BADGE_CRC
+from .firmware import LIVE_CANVAS_CRC, LIVE_CANVAS_CRCS, MULTI_SCREEN_CRC, MULTI_SCREEN_CRCS, LIVE_CLOCK_CRC, LIVE_CLOCK_CRCS, BATTERY_DIAGNOSTIC_CRC, BATTERY_DIAGNOSTIC_CRCS, CLOCK_FORMAT_CRC, CLOCK_FORMAT_CRCS, DEVICE_STATUS_CRC, STATUS_BADGE_CRC, RETRO_BADGE_CRC
 from .media import convert_media, upload_media, upload_screens, set_screen, MAX_FRAMES, SCREENS
 from . import autostart, firmware_source, safety
 from PIL import Image, ImageTk, ImageOps
@@ -27,7 +29,8 @@ PAGES=['Home','Lighting','Keymap','Macros','Screen','Battery','Firmware','Knowle
 BUILDS=list(firmware_source.BUILDS)
 CACHE=WORK/'firmware-cache'
 # What each Lavender Quest build gives you (cumulative; newest first in the list).
-BUILD_NOTES={'lavender-quest-0.10.0':'Experimental. The same screen as 0.9.2, plus screens 1-4 can each show their own image or GIF (Screen page). Built and emulator-tested in this fork; not yet reviewed by the original author.',
+BUILD_NOTES={'lavender-quest-0.12.0':'Newest. The keyboard draws a day and night clock by itself and plays four more screens from its own memory. With the live screen on, the computer adds music, notifications, Dispatch and PC status. Fn + O and Fn + P switch screens.',
+             'lavender-quest-0.10.0':'Experimental. The same screen as 0.9.2, plus screens 1-4 can each show their own image or GIF (Screen page). Built and emulator-tested in this fork; not yet reviewed by the original author.',
              'lavender-quest-0.9.2':'Newest, recommended. Windows logo (four colours) or Apple logo, a WIN/MAC chip and a padlock that shows the Windows-key lock. Includes everything from the older builds.',
              'lavender-quest-0.9.1':'Windows/Apple logo and padlock badges (cyan Windows logo with a coloured rail). Includes everything from the older builds.',
              'lavender-quest-0.9.0':'Header shows WIN/MAC and L:ON/L:OFF as text. Includes everything from the older builds.',
@@ -40,13 +43,13 @@ LCD_LEGEND=['Top-left logo and WIN/MAC: the keyboard\'s Windows or Mac mode. Fn 
             'Battery at the bottom: the battery level the keyboard reports.',
             'X68.EXE, CLOCK, DAY-MO, START and READY: decorative pixel-game text. They have no function.',
             'The bunny blinks and the coin spins: animation only.',
-            'Fn + PgUp steps through the screen modes 0-4. On 0.10.0 screen 0 is the clock and screens 1-4 each show their own image (an empty one shows the clock). On older builds modes 0-3 all show the clock and mode 4 shows your image. The Screen page buttons switch directly.']
+            'On 0.12.0, Fn + O and Fn + P switch screens; you can choose other keys on the Screen page. On older builds Fn + PgUp steps through the screen modes 0-4. On 0.10.0 screen 0 is the clock and screens 1-4 each show their own image (an empty one shows the clock). On older builds modes 0-3 all show the clock and mode 4 shows your image. The Screen page buttons switch directly.']
 # Ready-made macros for the Macros page (name, script). Every key here is in settings.HID_KEYS/MODIFIERS.
 MACRO_EXAMPLES=[('Copy and paste','CTRL+C\nWAIT 150\nCTRL+V'),('Select all and copy','CTRL+A\nWAIT 50\nCTRL+C'),
                 ('Screenshot of an area','WIN+SHIFT+S'),('Task Manager','CTRL+SHIFT+ESC'),('Show the desktop','WIN+D'),
                 ('Lock the computer','WIN+L'),('Close the window','ALT+F4'),('Undo three times','CTRL+Z\nWAIT 50\nCTRL+Z\nWAIT 50\nCTRL+Z')]
 # Firmware the installer accepts as the starting point (device-reported CRC -> build name).
-KNOWN_BUILDS={MULTI_SCREEN_CRC:'Lavender Quest 0.10.0','14961BE6':'Original V0113','EF331DCE':'Lavender Quest 0.4.0','4CB077DE':'Lavender Quest 0.4.1','FC2EBCFE':'Lavender Quest 0.4.2','3C866A9B':'Lavender Quest 0.5.0',LIVE_CLOCK_CRC:'Lavender Quest 0.5.1',BATTERY_DIAGNOSTIC_CRC:'Lavender Quest 0.6.0',CLOCK_FORMAT_CRC:'Lavender Quest 0.8.0',DEVICE_STATUS_CRC:'Lavender Quest 0.9.0',STATUS_BADGE_CRC:'Lavender Quest 0.9.1',RETRO_BADGE_CRC:'Lavender Quest 0.9.2'}
+KNOWN_BUILDS={LIVE_CANVAS_CRC:'Lavender Quest 0.12.0','C95FC12D':'Lavender Quest 0.11.0',MULTI_SCREEN_CRC:'Lavender Quest 0.10.0','14961BE6':'Original V0113','EF331DCE':'Lavender Quest 0.4.0','4CB077DE':'Lavender Quest 0.4.1','FC2EBCFE':'Lavender Quest 0.4.2','3C866A9B':'Lavender Quest 0.5.0',LIVE_CLOCK_CRC:'Lavender Quest 0.5.1',BATTERY_DIAGNOSTIC_CRC:'Lavender Quest 0.6.0',CLOCK_FORMAT_CRC:'Lavender Quest 0.8.0',DEVICE_STATUS_CRC:'Lavender Quest 0.9.0',STATUS_BADGE_CRC:'Lavender Quest 0.9.1',RETRO_BADGE_CRC:'Lavender Quest 0.9.2'}
 EFFECTS=['Wave','Colour cloud','Vortex','Spectrum','Breathing','Solid','Reactive','Ripple','Trail','Stars','Flowers','Scroll','Wings','Build up','Rain','Scan','Spread','Fast wave','Custom table','Off']
 ROWS=[
  [('Esc','ESC',1),*[(str(n),str(n),1) for n in range(1,10)],('0','0',1),('-','-',1),('=','=',1),('Back','BACKSPACE',2)],
@@ -202,7 +205,7 @@ class Studio:
   for p in self.page_frames.values():p.pack_forget()
   self.page_frames[name].pack(fill='both',expand=True);self.root.after_idle(self.scrollers[name][2]);self.page_name=name;self.title.set(i18n.pixel_caps(i18n.upper(t(name))))
   descriptions={'Lighting':'Preview an effect, then send it to the keyboard.','Keymap':'Pick a key on the board and give it a new action.','Macros':'Shortcuts stored on the keyboard itself.','Battery':'Measure the pack and watch it charge.','Firmware':'Reviewed X68 builds, installed only when you say so.','Advanced':'Raw data, backups and the key tester.'}
-  descriptions.update(Screen='Send an image or GIF to the 160x96 screen.',Knowledge='Verified facts and open questions, ready to copy.',Home='Plug in over USB. Nothing is written until you press Send.')
+  descriptions.update(Screen='Choose what the keyboard screens show.',Knowledge='Verified facts and open questions, ready to copy.',Home='Plug in over USB. Nothing is written until you press Send.')
   self.subtitle.set(t(descriptions[name]));self.hover_nav(self.nav_hover)
   if name in ('Lighting','Keymap'):self.root.after_idle(self.draw_boards)
 
@@ -505,7 +508,9 @@ class Studio:
   self.status.set(t('File inspected locally. Nothing was uploaded.'))
 
  def _screen(self):
-  self.screen_scroll,p,_=self.scrollers['Screen'];self.screen_content=p
+  self.screen_scroll,page,_=self.scrollers['Screen'];self.screen_content=page
+  # Two layouts: the five-screen page (0.12.0 or not connected yet) and the one for older builds.
+  self.modern=ttk.Frame(page);self._live(self.modern);p=self.classic=ttk.Frame(page)
   self.root.bind('<MouseWheel>',self.scroll_screen,add='+')
   self.root.bind('<Button-4>',self.scroll_screen,add='+');self.root.bind('<Button-5>',self.scroll_screen,add='+')
   left=pixel.panel(p,'LCD  160 x 96');left.pack(side='left',fill='y')
@@ -547,11 +552,157 @@ class Studio:
   help_note=tk.Label(clock,text=t('AM/PM needs Lavender Quest 0.8.0 or newer. On 2.4 GHz, the format is checked after syncing; use wired USB if it cannot be verified.'),font=BODY,bg=PANEL,fg=MUTED,wraplength=340,justify='left',anchor='w');help_note.pack(fill='x')
   ram_note=tk.Label(clock,text=t('Time and format stay in RAM. After a full power loss, reopen the app to sync again.'),font=BODY,bg=PANEL,fg=MUTED,wraplength=340,justify='left',anchor='w');ram_note.pack(fill='x',pady=(10,0))
   clock.bind('<Configure>',lambda e:[label.configure(wraplength=max(120,e.width-32)) for label in (self.clock_note_label,help_note,ram_note)])
+  self.screen_layout()
+
+ def _live(self,p):
+  """The Screen page for Lavender Quest 0.12.0: five screens, with and without the computer."""
+  settings=live.config();self.live_screens=templates.clean(settings['screens'])
+  def note(parent,text,wide=880,**kw):
+   label=tk.Label(parent,text=text,font=BODY,bg=PANEL,fg=kw.get('fg',MUTED),wraplength=wide,justify='left',anchor='w');label.pack(fill='x',pady=kw.get('pady',(0,8)));return label
+  top=pixel.panel(p,t('YOUR SCREENS'));top.pack(fill='x')
+  self.live_keys_note=tk.StringVar();tk.Label(top,textvariable=self.live_keys_note,font=BODY,bg=PANEL,fg=INK,anchor='w').pack(fill='x')
+  note(top,t('Pick a template for each screen, remove the ones you do not want, or add one with + (up to 5). Screen 1 is always the clock, because the keyboard can draw it by itself.'))
+  f=tk.Frame(top,bg=PANEL);f.pack(fill='x',pady=(0,8))
+  self.live_view=tk.StringVar(value='pc');tk.Label(f,text=t('Show me:'),font=BODY,bg=PANEL,fg=MUTED).pack(side='left',padx=(0,8))
+  pixel.Choice(f,self.live_view,[('pc',t('With the computer')),('alone',t('Without the computer'))],columns=2).pack(side='left')
+  self.live_view.trace_add('write',lambda *args:self.draw_templates())
+  row=tk.Frame(top,bg=PANEL);row.pack(fill='x');self.template_images=[];self.template_choices=[];self.template_files=[];self.template_cards=[]
+  names=[t(templates.NAMES[n]) for n in templates.NAMES]
+  for index in range(5):
+   card=tk.Frame(row,bg=PANEL);self.template_cards.append(card)
+   tk.Label(card,text=t('Screen {n}').format(n=index+1),font=BODY,bg=PANEL,fg=INK,anchor='w').pack(fill='x')
+   image=tk.Label(card,bg=pixel.DESK,bd=0,highlightthickness=2,highlightbackground=pixel.LINE_DK);image.pack(pady=(2,6));self.template_images.append(image)
+   if not index:
+    tk.Label(card,text=t('Clock'),font=BODY,bg=PANEL,fg=MUTED,anchor='w').pack(fill='x');continue
+   value=tk.StringVar();choice=ttk.Combobox(card,textvariable=value,values=names,state='readonly',width=15);choice.pack(anchor='w')
+   choice.bind('<<ComboboxSelected>>',lambda event,n=index-1:self.pick_template(n));self.template_choices.append(value)
+   holder=tk.Frame(card,bg=PANEL);button=self.button(holder,t('Choose file'),lambda n=index-1:self.pick_template_file(n));button.pack_configure(padx=0);self.template_files.append(holder)
+   f=tk.Frame(card,bg=PANEL);f.pack(side='bottom',anchor='w',pady=(6,0));self.button(f,t('Remove'),lambda n=index-1:self.remove_screen(n))
+  self.add_card=tk.Frame(row,bg=PANEL);self.button(self.add_card,t('+ Add screen'),self.add_screen)
+  self.template_note=tk.StringVar();tk.Label(top,textvariable=self.template_note,font=BODY,bg=PANEL,fg=MINT,wraplength=880,justify='left',anchor='w').pack(fill='x',pady=(8,0))
+  pair=tk.Frame(p,bg=BG);pair.pack(fill='x',pady=(12,0));pair.columnconfigure((0,1),weight=1,uniform='half')
+  one=pixel.panel(pair,t('WITH THE COMPUTER'));one.grid(row=0,column=0,sticky='nsew',padx=(0,6))
+  two=pixel.panel(pair,t('WITHOUT THE COMPUTER'));two.grid(row=0,column=1,sticky='nsew',padx=(6,0))
+  notes=[note(one,t('The live screen shows the song, notifications, Dispatch and PC status as they change. It needs the USB cable and keeps running after you close this window.'),340)]
+  self.live_on=tk.BooleanVar(value=live.running());self.live_startup=tk.BooleanVar(value=live.starts_with_windows())
+  for text,value,command in ((t('Live screen on'),self.live_on,self.live_switch),(t('Start the live screen with Windows'),self.live_startup,self.live_startup_switch)):
+   switch=ttk.Checkbutton(one,text=text,variable=value,command=command,style='Field.TCheckbutton');switch.pack(anchor='w',pady=4)
+   if sys.platform!='win32':switch.configure(state='disabled')
+  notes+=[note(two,t('The keyboard keeps the clock and a small animation for each screen in its own memory. They play when the computer or the live screen is off.'),340)]
+  f=tk.Frame(two,bg=PANEL);f.pack(anchor='w');self.button(f,t('Save to keyboard'),self.save_to_keyboard,True)
+  self.memory_progress=ttk.Progressbar(two,maximum=100);self.memory_progress.pack(fill='x',pady=(10,0))
+  notes+=[note(two,t('Also saves the options below. Takes about 20 seconds.'),340,pady=(6,0))]
+  for panel,labels in ((one,notes[:1]),(two,notes[1:])):panel.bind('<Configure>',lambda e,labels=labels:[label.configure(wraplength=max(120,e.width-32)) for label in labels])
+  options=pixel.panel(p,t('OPTIONS'));options.pack(fill='x',pady=(12,0))
+  keys=list(SCREEN_KEY_CHOICES);cells={cell:name for name,cell in SCREEN_KEY_CHOICES.items()}
+  self.live_keys=[tk.StringVar(value=cells[cell]) for cell in SCREEN_KEY_DEFAULTS]
+  self.live_language=tk.StringVar(value='Türkçe' if settings['language']=='tr' else 'English')
+  self.live_clock=tk.StringVar(value=t('12-hour (AM/PM)') if settings['twelve_hour'] else t('24-hour'))
+  self.live_text=tk.BooleanVar(value=settings['notification_text']);self.live_sleep=tk.BooleanVar(value=settings['screen_off_in_sleep'])
+  grid=tk.Frame(options,bg=PANEL);grid.pack(anchor='w')
+  for n,(label,value,values) in enumerate(((t('Previous screen: Fn +'),self.live_keys[0],keys),(t('Next screen: Fn +'),self.live_keys[1],keys),
+                                          (t('Language on the screen'),self.live_language,['English','Türkçe']),(t('Time format'),self.live_clock,[t('24-hour'),t('12-hour (AM/PM)')]))):
+   tk.Label(grid,text=label,font=BODY,bg=PANEL,fg=INK,anchor='w').grid(row=n//2,column=n%2*2,sticky='w',padx=(0,10),pady=4)
+   box=ttk.Combobox(grid,textvariable=value,values=values,state='readonly',width=16);box.grid(row=n//2,column=n%2*2+1,sticky='w',padx=(0,30));box.bind('<<ComboboxSelected>>',lambda event:self.live_options())
+  for text,value in ((t('Turn the keyboard screen off while the computer sleeps or is shut down'),self.live_sleep),(t('Show message text in notifications'),self.live_text)):
+   ttk.Checkbutton(options,text=text,variable=value,command=self.live_options,style='Field.TCheckbutton').pack(anchor='w',pady=(8,0))
+  f=tk.Frame(options,bg=PANEL);f.pack(anchor='w',pady=(6,8));self.button(f,t('Save options to keyboard'),self.send_screen_keys);self.button(f,t('Open GIF folder'),self.open_gifs)
+  note(options,t('CPU temperature needs the free program LibreHardwareMonitor running with its web server on; Windows does not give it to normal programs.'),pady=(0,0))
+  self.show_templates();self.show_live_keys()
+ def show_templates(self):
+  for card in (*self.template_cards,self.add_card):card.pack_forget()
+  for card in self.template_cards[:1+len(self.live_screens)]:card.pack(side='left',anchor='n',fill='y',padx=(0,10))
+  if len(self.live_screens)<templates.SLOTS:self.add_card.pack(side='left',anchor='n',pady=(24,0))
+  for value,holder,entry in zip(self.template_choices,self.template_files,self.live_screens):
+   value.set(t(templates.NAMES[entry['template']]))
+   if entry['template']=='gif':holder.pack(anchor='w',pady=(6,0))
+   else:holder.pack_forget()
+  self.draw_templates()
+ def draw_templates(self):
+  alone=self.live_view.get()=='alone';language='tr' if self.live_language.get()=='Türkçe' else 'en';twelve=self.live_clock.get()==t('12-hour (AM/PM)')
+  folder=live.config()['gif_folder']
+  song=live.last_song()
+  try:stored=templates.stored(self.live_screens,folder,song,live.last_state(),language)
+  except (OSError,ValueError) as error:stored=[None]*4;self.status.set(str(error))
+  clock=pages.standalone(pages.State(datetime.now(),0,twelve=twelve,language=language));self.template_photos=[]
+  for index,label in enumerate(self.template_images[:1+len(self.live_screens)]):
+   media=stored[index-1] if index else None
+   if alone:image=media.frames[0] if media else clock
+   elif not index:image=templates.preview('home',language,twelve)
+   else:
+    name=self.live_screens[index-1]['template']
+    image=templates.preview(name,language,twelve,media.frames[0] if name=='gif' and media else None,song=song)
+   photo=ImageTk.PhotoImage(image);self.template_photos.append(photo);label.configure(image=photo)
+  self.template_note.set(t('These play from the keyboard itself, with no computer. They show the last song, chats and numbers from this PC: press Save to keyboard to update them.') if alone else t('Sample data. The real song, chats and numbers appear on the keyboard.'))
+ def remove_screen(self,index):
+  del self.live_screens[index];self.save_templates()
+ def add_screen(self):
+  if len(self.live_screens)>=templates.SLOTS:return
+  used={entry['template'] for entry in self.live_screens}
+  self.live_screens.append({'template':next((entry['template'] for entry in templates.DEFAULT_SCREENS if entry['template'] not in used),'gif')});self.save_templates()
+ def pick_template(self,index):
+  names={t(label):name for name,label in templates.NAMES.items()}
+  self.live_screens[index]={'template':names[self.template_choices[index].get()]};self.save_templates()
+ def pick_template_file(self,index):
+  path=filedialog.askopenfilename(parent=self.root,title=t('Choose an image or animation'),filetypes=[(t('Images and animations'),'*.png *.jpg *.jpeg *.gif *.webp *.bmp'),(t('All files'),'*.*')])
+  if path:self.live_screens[index]={'template':'gif','file':path};self.save_templates()
+ def save_templates(self):
+  live.save_config(screens=self.live_screens);self.show_templates()
+  self.status.set(t('Changed. Press Save to keyboard to finish: then Fn + the screen keys use this list too.'))
+ def live_options(self):
+  twelve=self.live_clock.get()==t('12-hour (AM/PM)')
+  live.save_config(language='tr' if self.live_language.get()=='Türkçe' else 'en',twelve_hour=twelve,notification_text=self.live_text.get(),screen_off_in_sleep=self.live_sleep.get())
+  if self.clock_format.get()!=self.live_clock.get():self.clock_format.set(self.live_clock.get());self.clock_format_preference()
+  self.show_live_keys();self.draw_templates()
+ def show_live_keys(self):
+  previous,following=(value.get() for value in self.live_keys)
+  self.live_keys_note.set(t('Fn + {previous}: previous screen     Fn + {next}: next screen').format(previous=previous,next=following))
+ def live_switch(self):
+  if self.live_on.get():live.launch();self.status.set(t('Live screen started.'))
+  else:self.submit('Stopping live screen',live.stop_running,lambda stopped:self.live_on.set(not stopped))
+ def open_gifs(self):
+  folder=Path(live.config()['gif_folder']);folder.mkdir(parents=True,exist_ok=True)
+  if sys.platform=='win32':os.startfile(folder)
+ def live_startup_switch(self):
+  try:live.start_with_windows(self.live_startup.get())
+  except OSError as error:self.status.set(t('Startup setting failed: ')+str(error))
+  self.live_startup.set(live.starts_with_windows())
+ def show_screen_keys(self):
+  if not (self.version or {}).get('reported_crc') in LIVE_CANVAS_CRCS or self.parameter_byte(45) is None:return
+  cells={cell:name for name,cell in SCREEN_KEY_CHOICES.items()}
+  for value,cell in zip(self.live_keys,screen_keys([self.parameter_byte(i) for i in range(64)])):
+   if cell in cells:value.set(cells[cell])
+  if self.parameter_byte(45)==ord('Y'):self.live_sleep.set(not self.parameter_byte(47)&128)
+  self.show_live_keys()
+ def key_options(self):
+  """(previous, next, Turkish, keep the screen on in sleep) for the keyboard, or None after telling the user what is missing."""
+  if (self.version or {}).get('reported_crc') not in LIVE_CANVAS_CRCS:self.status.set(t('Connect the keyboard over USB with Lavender Quest 0.12.0 first.'));return None
+  previous,following=(SCREEN_KEY_CHOICES[value.get()] for value in self.live_keys)
+  if previous==following:self.status.set(t('Choose two different keys.'));return None
+  return previous,following,self.live_language.get()=='Türkçe',not self.live_sleep.get()
+ def send_screen_keys(self):
+  options=self.key_options()
+  if not options or self.busy:return
+  names=[value.get() for value in self.live_keys];crc=self.version['reported_crc']
+  self.submit('Saving screen keys',lambda:self.settings_client.set_screen_options(crc,*options),lambda result:self.keys_saved(names))
+ def keys_saved(self,names):
+  self.status.set(t('Saved. Fn + {previous} and Fn + {next} switch screens.').format(previous=names[0],next=names[1]));self.next_clock_sync=0
+ def save_to_keyboard(self):
+  options=self.key_options()
+  if not options or self.busy:return
+  if not messagebox.askokcancel(t('Save to keyboard'),t('Save these screens in the keyboard?\n\nThis replaces the pictures stored in it now. Keep USB connected until it finishes.'),default='ok',parent=self.root):return
+  try:slots=templates.stored(self.live_screens,live.config()['gif_folder'],live.last_song(),live.last_state(),'tr' if options[2] else 'en')
+  except (OSError,ValueError) as error:return self.status.set(str(error))
+  self.flashing=True;self.monitoring=False;self.stop_test();self.memory_progress['value']=0;show=self.parameter_byte(33) or 0
+  self.submit('Saving to keyboard',lambda:upload_screens(self.settings_client,slots,WORK,show=show if show<=4 else 0,options=options,count=len(self.live_screens),progress=lambda n,total:self.results.put(('media_progress',n,total))),self.saved_to_keyboard)
+ def saved_to_keyboard(self,result):
+  self.flashing=False;self.memory_progress['value']=100;self.next_clock_sync=0
+  self.status.set(t('Saved in the keyboard. These screens now work without the computer.'));self.root.after(100,self.read_settings)
 
  def _screens(self,parent):
   """Screens 1-4, each with its own image/GIF (Lavender Quest 0.10.0)."""
   panel=pixel.panel(parent,t('SEPARATE SCREENS'));panel.pack(fill='x',pady=(14,0))
-  tk.Label(panel,text=t('With Lavender Quest 0.10.0, screens 1-4 each show their own image or GIF and Fn + PgUp steps through them. Screen 0 is always the clock. All screens share 8 frames.'),font=BODY,bg=PANEL,fg=MUTED,wraplength=380,justify='left',anchor='w').pack(fill='x')
+  tk.Label(panel,text=t('With Lavender Quest 0.10.0, screens 1-4 each show their own image or GIF. Screen 0 is always the clock. All screens share 8 frames.'),font=BODY,bg=PANEL,fg=MUTED,wraplength=380,justify='left',anchor='w').pack(fill='x')
   self.screen_slots=[None]*SCREENS;self.slot_thumbs=[None]*SCREENS;self.slot_info=[];self.slot_images=[]
   self.slot_fit=[tk.StringVar(value='Crop') for _ in range(SCREENS)]
   for index in range(SCREENS):
@@ -633,7 +784,8 @@ class Studio:
   return (self.version or {}).get('reported_crc') in MULTI_SCREEN_CRCS
  def screen_layout(self):
   """On 0.10.0 only the separate-screens system is shown; older builds keep the single-image upload."""
-  multi=self.is_multi()
+  multi=self.is_multi();modern=not self.version or self.version.get('reported_crc') in LIVE_CANVAS_CRCS
+  (self.classic if modern else self.modern).pack_forget();(self.modern if modern else self.classic).pack(fill='both',expand=True)
   if multi:
    self.single_upload.pack_forget();self.show_image_button.pack_forget()
    self.screen_modes_note.set(t('The keyboard has 5 screens: 0 is the clock and 1-4 are your screens below. Fn + PgUp / PgDn steps through them; an empty screen shows the clock.'))
@@ -657,7 +809,7 @@ class Studio:
   self.submit('Uploading screens',lambda:upload_screens(self.settings_client,slots,WORK,show=show,progress=lambda n,total:self.results.put(('media_progress',n,total))),lambda result:self.screens_uploaded(show))
  def screens_uploaded(self,show):
   self.flashing=False;self.media_progress['value']=100;self.next_clock_sync=0;self.show_screen_mode(show)
-  self.status.set(t('All screens uploaded. Screen {n} is showing; use the Show buttons or Fn + PgUp to switch.').format(n=show))
+  self.status.set(t('All screens uploaded. Screen {n} is showing; use the Show buttons to switch.').format(n=show))
   self.root.after(100,self.read_settings)
  def scrollable(self,name,fill=False):
   """Wrap a page in a vertical scroller so long text never pushes controls out of reach.
@@ -835,7 +987,7 @@ class Studio:
   self.editable=[k for k in result['keys'] if k['editable']]
   self.source_combo.configure(values=[t('Cell')+f" {k['index']:03d}  /  {k['name']}" for k in self.editable])
   self.update_selection()
-  self.lighting_changed();self.refresh_macro_keys();self.show_screen_mode()
+  self.lighting_changed();self.refresh_macro_keys();self.show_screen_mode();self.show_screen_keys()
   self.status.set(t('Settings loaded. Nothing is written until you press Send.'));self.next_clock_sync=0;self.draw_boards();self.slot_choice.refresh()
   if not self.version:self.read_version()
  def read_version(self):self.submit('Checking installed build',self.client.query_version,self.show_version)
@@ -1120,7 +1272,7 @@ class Studio:
    item=self.results.get_nowait()
    if item[0]=='firmware_note':self.firmware_note.set(item[1]);continue
    if item[0]=='progress':self.progress['value']=item[1];self.firmware_note.set(t('Writing packet {done} / {total}. Do not unplug the keyboard.').format(done=item[1],total=item[2]));continue
-   if item[0]=='media_progress':self.media_progress['value']=100*item[1]/item[2];self.media_note.set(t('Uploading {done} / {total} bytes. Keep USB connected.').format(done=f'{item[1]:,}',total=f'{item[2]:,}'));continue
+   if item[0]=='media_progress':self.media_progress['value']=self.memory_progress['value']=100*item[1]/item[2];self.media_note.set(t('Uploading {done} / {total} bytes. Keep USB connected.').format(done=f'{item[1]:,}',total=f'{item[2]:,}'));continue
    _,name,result,error,done=item;self.busy=False
    self.logs.append({'time':datetime.now().astimezone().isoformat(),'operation':name,'error':error})
    if error:

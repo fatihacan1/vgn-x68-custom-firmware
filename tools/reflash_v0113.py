@@ -15,13 +15,25 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from x68.firmware import validate_payload, validate_visual_patch, start_packet, data_packets, end_packet, result_code, V0113_CRC, NATIVE_SCREEN_SHA256
-from x68.protocol import X68Client, ProtocolError
+from x68.firmware import validate_payload, validate_visual_patch, start_packet, data_packets, end_packet, result_code, V0113_CRC, NATIVE_SCREEN_SHA256, LIVE_CANVAS_CRC
+from x68.protocol import X68Client, ProtocolError, shared_bus
 from x68.settings import SettingsClient
 from x68.battery import query_battery
 
 
-def reflash(payload, stock_reference=None, current_visual_reference=None, progress=None, allow_unreviewed=False, current_user_reference=None):
+def reflash(*args, **kwargs):
+    # The live screen talks to the keyboard all the time; never during an update.
+    from x68 import live
+    if not live.stop_running() or not live.claim():
+        raise RuntimeError('Close the live screen first; it is using the keyboard. Nothing was written.')
+    try:
+        with shared_bus(30):  # other windows of this app wait
+            return _reflash(*args, **kwargs)
+    finally:
+        live.unclaim()
+
+
+def _reflash(payload, stock_reference=None, current_visual_reference=None, progress=None, allow_unreviewed=False, current_user_reference=None):
     if allow_unreviewed:
         from x68.firmware import inspect_custom_firmware
         if stock_reference is None:raise ValueError('The verified stock reference is required.')
@@ -31,7 +43,7 @@ def reflash(payload, stock_reference=None, current_visual_reference=None, progre
     # but never offer the earlier frozen-display versions as install targets.
     frames=list(data_packets(payload,stock_reference,allow_unreviewed=allow_unreviewed))
     final_frame=end_packet(payload,stock_reference,allow_unreviewed=allow_unreviewed)
-    allowed_current_crcs = {V0113_CRC,int.from_bytes(payload[-4:],'little'),0xEF331DCE,0x4CB077DE,0xFC2EBCFE,0x3C866A9B,0x10EE7CA9,0x127F9EB4,0x1383FD83,0x41815162,0xC21E2168,0x5B2F5C6D,0x9A181D4A}
+    allowed_current_crcs = {V0113_CRC,int.from_bytes(payload[-4:],'little'),0xEF331DCE,0x4CB077DE,0xFC2EBCFE,0x3C866A9B,0x10EE7CA9,0x127F9EB4,0x1383FD83,0x41815162,0xC21E2168,0x5B2F5C6D,0x9A181D4A,0xC95FC12D,0xA61686D5,0x3D45D188,int(LIVE_CANVAS_CRC,16)}
     if current_user_reference is not None:
         from x68.firmware import inspect_custom_firmware
         inspect_custom_firmware(current_user_reference,stock_reference)
@@ -142,6 +154,9 @@ def reflash(payload, stock_reference=None, current_visual_reference=None, progre
         if not allow_unreviewed and before.get('lighting') and any(old_params[i]!=new_params[i] for i in rgb_offsets):
             light=before['lighting']
             report['lighting_restored']=settings.set_lighting(light['mode'],light['brightness'],light['speed'],light['rainbow'],light['color'])
+            after=settings.read_settings()
+        if not allow_unreviewed:
+            report['screens_restored']=settings.restore_screens(old_params)
             after=settings.read_settings()
         # Stock boot initialization can reset custom actions after an OTA.
         # Restore the exact saved banks through the checked backup writer.

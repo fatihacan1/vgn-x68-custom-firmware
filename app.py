@@ -55,7 +55,11 @@ def main():
     parser.add_argument("--smoke", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument('--verify-library',action='store_true',help='Build every patched firmware from the official payload and verify hashes; no device access')
     parser.add_argument('--offline',action='store_true',help='With --verify-library: use only the cached official payload')
+    parser.add_argument('--live',action='store_true',help='Run the live LCD screen in the background, without a window. With --output: only write what each source returns to that file')
     args = parser.parse_args()
+    if args.live:
+        from x68 import live
+        live.main(['--check','--output',str(args.output)] if args.output else []);return 0
     if args.verify_library:
         # Rebuilds every patched release from the cached official payload; no device access.
         from x68 import firmware_source
