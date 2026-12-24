@@ -19,7 +19,8 @@ try {
         --add-data 'assets/pixel/battery-scene.png;assets/pixel' `
         --add-data 'assets/pixel/bunny-sprite.png;assets/pixel' `
         --add-data 'assets/pixel/lcd-preview.png;assets/pixel' `
-        --hidden-import tools.reflash_v0113 --hidden-import x68.windows_input app.py
+        --hidden-import tools.reflash_v0113 --hidden-import x68.windows_input `
+        --collect-all winrt --hidden-import psutil --hidden-import pynvml app.py
     if ($LASTEXITCODE -ne 0) { throw 'Windows build failed.' }
     $taskExe = Join-Path $taskProject "dist\$taskName.exe"
     $taskHash = (Get-FileHash -LiteralPath $taskExe -Algorithm SHA256).Hash.ToLower()

@@ -13,3 +13,8 @@ firmware-library/
 firmware-cache/
 *.bin
 *.exe
+gifs/
+live-screen.json
+live-screen.log
+last-song.*
+last-state.*

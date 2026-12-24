@@ -22,7 +22,7 @@ class StudioTests(unittest.TestCase):
   self.assertIn('Mac',self.app.startup_control['text']);self.assertNotIn('disabled',self.app.startup_control.state())
  def test_screen_long_status_wraps_and_scrolls_at_minimum_window_size(self):
   from types import SimpleNamespace
-  a=self.app;self.root.deiconify();self.root.geometry('1180x820');a.show('Screen')
+  a=self.app;a.version={'reported_crc':'5B2F5C6D'};a.refresh_screen_rows();self.root.deiconify();self.root.geometry('1180x820');a.show('Screen')
   a.clock_note.set('AM/PM could not be verified over 2.4 GHz. '*12);self.root.update_idletasks()
   label=a.clock_note_label
   self.assertLessEqual(int(label['wraplength']),label.master.winfo_width()-28)
