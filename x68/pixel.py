@@ -177,6 +177,8 @@ class Choice(tk.Frame):
         self.refresh()
 
     def refresh(self):
+        if not self.winfo_exists():  # the page was redrawn; the variable outlives its tiles
+            return
         try:
             current = self.variable.get()
         except tk.TclError:

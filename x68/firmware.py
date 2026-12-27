@@ -23,11 +23,24 @@ STATUS_BADGE_CRC = 'C21E2168'
 RETRO_BADGE_CRC = '5B2F5C6D'
 # 0.10.0: screens 1-4 each play their own media slot (parameter table 45..63).
 MULTI_SCREEN_CRC = '9A181D4A'
-CLOCK_FORMAT_CRCS = {CLOCK_FORMAT_CRC, DEVICE_STATUS_CRC, STATUS_BADGE_CRC, RETRO_BADGE_CRC, MULTI_SCREEN_CRC}
-MULTI_SCREEN_CRCS = {MULTI_SCREEN_CRC}
+# 0.12.0: command 1C hex, the computer draws the LCD through RAM.
+LIVE_CANVAS_CRC = '5CA40257'
+LIVE_CANVAS_SHA256 = '9e767f3313dab1a0cccdc8316f11c9854169b92fc660643ece45d97aad7de450'
+LIVE_CANVAS_CRCS = {LIVE_CANVAS_CRC}
+CLOCK_FORMAT_CRCS = {LIVE_CANVAS_CRC, CLOCK_FORMAT_CRC, DEVICE_STATUS_CRC, STATUS_BADGE_CRC, RETRO_BADGE_CRC, MULTI_SCREEN_CRC}
+MULTI_SCREEN_CRCS = {MULTI_SCREEN_CRC, LIVE_CANVAS_CRC}
 BATTERY_DIAGNOSTIC_CRCS = {BATTERY_DIAGNOSTIC_CRC, *CLOCK_FORMAT_CRCS}
 LIVE_CLOCK_CRCS = {LIVE_CLOCK_CRC, *BATTERY_DIAGNOSTIC_CRCS, '3C866A9B'}
+# 0.12.0 also moves the screen switch from Fn+PgUp/PgDn to Fn+O/P. The stock Fn
+# tables hold (physical cell, action); Windows and Mac mode each have one.
+# (payload offset, stock bytes, new bytes)
+SCREEN_KEY_PATCHES = (
+    (0x1cd28, '3fa04800', '29a04800'), (0x1cd2c, '3ea048ff', '2aa048ff'),  # Mac: O previous (00), P next (FF)
+    (0x1d35c, '3fa04800', '29a04800'), (0x1d360, '3ea048ff', '2aa048ff'),  # Windows
+)
 NATIVE_SCREEN_BUILDS = {
+    LIVE_CANVAS_SHA256:
+        'a7e30f06c12e3f377299916d9ad39d74f85d4b9ce85a613bd7c103425120b761',
     'b3e6dc29fe7cf2135fdc9172fdc969bbaf55efe7d3e6d024020e85ab9297bc46':
         '29451956803c896b0a3837adb795ad8a3568f0f29e66866ff6caf6c33bbaa22a',
     'bb900b313f2a3ec2d695e46dee33e5ba462c2fc9dd6829f9bde6a0864c1bb755':
@@ -68,11 +81,14 @@ def validate_native_screen(payload, stock):
     if digest == '12b115ab89d0bbca4538108100794e22648385984f73ddc465e0580b1aca75bf':size=4338
     if digest == 'bb900b313f2a3ec2d695e46dee33e5ba462c2fc9dd6829f9bde6a0864c1bb755':size=4338
     if digest == 'b3e6dc29fe7cf2135fdc9172fdc969bbaf55efe7d3e6d024020e85ab9297bc46':size=4338
+    if digest == LIVE_CANVAS_SHA256:size=20222
     code = payload[0x27664:0x27664+size]
     if hashlib.sha256(code).hexdigest() != NATIVE_SCREEN_BUILDS[digest]:
         raise ValueError('Native renderer differs')
+    if digest == LIVE_CANVAS_SHA256 and any(payload[at:at+4] != bytes.fromhex(new) for at,_,new in SCREEN_KEY_PATCHES):
+        raise ValueError('Screen key patch differs')
     for index,(old,new) in enumerate(zip(stock[:-4],payload[:-4])):
-        if old != new and not (0x71c0 <= index < 0x71c8 or 0x27664 <= index < 0x38e64 or 0x1e78c<=index<0x1e794):
+        if old != new and not (0x71c0 <= index < 0x71c8 or 0x27664 <= index < 0x38e64 or 0x1e78c<=index<0x1e794 or (digest==LIVE_CANVAS_SHA256 and (0x1e79c<=index<0x1e7a0 or 0x11400<=index<0x11404 or 0x1212c<=index<0x12130 or any(at<=index<at+4 for at,_,_ in SCREEN_KEY_PATCHES)))):
             raise ValueError(f'Native screen changes unrelated code at {index:08X}')
     if len(payload) != len(stock) or (zlib.crc32(payload[:-4])^0xffffffff) != int.from_bytes(payload[-4:],'little'):
         raise ValueError('Native screen size/checksum differs')

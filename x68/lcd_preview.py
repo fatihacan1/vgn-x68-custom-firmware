@@ -28,6 +28,7 @@ FEATURES = {
     'lavender-quest-0.9.0': {'twelve': True, 'header': 'text'},
     'lavender-quest-0.9.1': {'twelve': True, 'header': 'badges', 'win': (0x55ff, 0x7f7b, 0x3598, 0x4e9f), 'rail': True},
     'lavender-quest-0.9.2': {'twelve': True, 'header': 'badges', 'win': (0xed3d, 0xb79a, 0xacdd, 0xf691), 'rail': False},
+    'lavender-quest-0.12.0': {'twelve': True, 'header': 'scene'},  # drawn by x68/pages.py standalone()
     'lavender-quest-0.10.0': {'twelve': True, 'header': 'badges', 'win': (0xed3d, 0xb79a, 0xacdd, 0xf691), 'rail': False},
 }
 
@@ -99,6 +100,10 @@ class _Screen:
 def render(build: str, bg: bytes, moment: datetime, twelve=False, mac=False, locked=False, battery=100, phase=0) -> bytes:
     """One 160x96 RGB565 frame, as the build's render() would draw it. phase counts quarter seconds."""
     features = FEATURES[build]
+    if features['header'] == 'scene':
+        from . import canvas, pages
+        scene = pages.standalone(pages.State(moment, phase, mac, locked, twelve, battery=battery))
+        return b''.join(v.to_bytes(2, 'big') for v in canvas.from_image(scene))
     s = _Screen(bg)
     hour24 = moment.hour
     twelve = twelve and features['twelve']

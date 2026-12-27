@@ -13,7 +13,7 @@ from unicorn.riscv_const import *
 def verify(payload,stock,folder):
  validate_native_screen(payload,stock)
  dll=ctypes.CDLL(str((folder/'screen-host.dll').resolve()))
- (ctypes.c_ubyte*30720).in_dll(dll,'background')[:]=payload[0x31664:0x38e64]
+ if hasattr(dll,'background'):(ctypes.c_ubyte*30720).in_dll(dll,'background')[:]=payload[0x31664:0x38e64]
  regs=[UC_RISCV_REG_S0,UC_RISCV_REG_S1,UC_RISCV_REG_S2,UC_RISCV_REG_S3,UC_RISCV_REG_S4,UC_RISCV_REG_S5,UC_RISCV_REG_S6,UC_RISCV_REG_S7,UC_RISCV_REG_S8,UC_RISCV_REG_S9,UC_RISCV_REG_S10,UC_RISCV_REG_S11]
  results=[]
  for case,seconds,blocked in [('draw-even',0x42,False),('draw-odd',0x42,False),('next-frame-mode-zero',0x42,False),('pending-transfer',0x42,True),('battery-42',0x42,False),('battery-100',0x42,False),('battery-invalid',0x42,False),*[(f'12h-{h:02d}',0x59,False) for h in (0,1,11,12,13,23)],*[(state,0x42,False) for state in ('win-unlocked','win-locked','mac-unlocked','mac-locked')]]:
@@ -37,7 +37,7 @@ def verify(payload,stock,folder):
   emu.reg_write(UC_RISCV_REG_GP,0x80800);emu.reg_write(UC_RISCV_REG_SP,0x9ff00);emu.reg_write(UC_RISCV_REG_RA,0x10000)
   saved={r:0x12340000+i for i,r in enumerate(regs)}
   for r,v in saved.items():emu.reg_write(r,v)
-  rtc=[0,0,seconds,minute,encoded_hour,0x18,0,0x10,0x26]
+  rtc=[0,0,seconds,minute,encoded_hour,0x18,7,0x10,0x26]
   calls=[];writes=[]
   def hardware(uc,address,size,user):
    if address==0x6eac:
@@ -49,14 +49,14 @@ def verify(payload,stock,folder):
     uc.reg_write(UC_RISCV_REG_PC,uc.reg_read(UC_RISCV_REG_RA))
    elif address==0x2000f4f4:
     reg=uc.reg_read(UC_RISCV_REG_A0)
-    if reg not in (2,3,4,5,7):raise AssertionError('Unexpected RTC register')
+    if reg not in (2,3,4,5,6,7):raise AssertionError('Unexpected RTC register')
     calls.append('rtc-'+str(reg));uc.reg_write(UC_RISCV_REG_A0,rtc[reg]);uc.reg_write(UC_RISCV_REG_PC,uc.reg_read(UC_RISCV_REG_RA))
   def write(uc,access,address,size,value,user):
    allowed=any(lo<=address and address+size<=hi for lo,hi in [(0x819e0,0x891e0),(0x9f000,0x9ff00),(0x80b80,0x80b87),(0x80d8c,0x80d93),(0x80c9a,0x80c9b),(0x80d20,0x80d21),(0x80d82,0x80d83)])
    if not allowed:raise AssertionError(f'Out-of-scope write {address:08X}')
    writes.append(address)
   emu.hook_add(UC_HOOK_CODE,hardware);emu.hook_add(UC_HOOK_MEM_WRITE,write)
-  emu.emu_start(0x7110,0x10000,count=2000000)
+  emu.emu_start(0x7110,0x10000,count=6000000)
   assert emu.reg_read(UC_RISCV_REG_PC)==0x10000,'Renderer did not return'
   assert emu.reg_read(UC_RISCV_REG_SP)==0x9ff00,'Stack was not restored'
   assert all(emu.reg_read(r)==v for r,v in saved.items()),'Callee-saved register changed'
@@ -69,9 +69,10 @@ def verify(payload,stock,folder):
    assert emu.mem_read(0x80c9a,1)[0]&128,'New frame not marked pending'
    # A real second call, retaining target RAM state, must advance the clock.
    tick+=16000000;emu.mem_write(0x80140200,tick.to_bytes(4,'little'))
-   emu.reg_write(UC_RISCV_REG_RA,0x10000);emu.emu_start(0x7110,0x10000,count=2000000)
+   emu.reg_write(UC_RISCV_REG_RA,0x10000);emu.emu_start(0x7110,0x10000,count=6000000)
    if case.startswith('12h-'):
     next_hour=(hour+1)%24;rtc[2]=0;rtc[3]=0;rtc[4]=((next_hour//10)*16+next_hour%10)|128
+    if next_hour==0:rtc[5]=0x19;rtc[6]=1
    else:rtc[2]=0x43
    (ctypes.c_ubyte*9).in_dll(dll,'rtc')[:]=rtc
    ctypes.c_uint.in_dll(dll,'tick').value=tick;dll.render()
@@ -81,7 +82,7 @@ def verify(payload,stock,folder):
     mac=0 if mac else 255;locked=0 if locked else 255
     emu.mem_write(0x8056b,bytes([mac]));emu.mem_write(0x80565,bytes([locked]))
     tick+=4000000;emu.mem_write(0x80140200,tick.to_bytes(4,'little'))
-    emu.reg_write(UC_RISCV_REG_RA,0x10000);emu.emu_start(0x7110,0x10000,count=2000000)
+    emu.reg_write(UC_RISCV_REG_RA,0x10000);emu.emu_start(0x7110,0x10000,count=6000000)
     ctypes.c_ubyte.in_dll(dll,'os_mode').value=mac;ctypes.c_ubyte.in_dll(dll,'win_lock').value=locked
     ctypes.c_uint.in_dll(dll,'tick').value=tick;dll.render()
     current=bytes(emu.mem_read(0x819e0,30720))

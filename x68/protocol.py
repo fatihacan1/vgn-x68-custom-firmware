@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import sys
+from contextlib import contextmanager
 import threading
 import time
 from typing import Any
@@ -110,6 +111,28 @@ def serialize_device(device: dict) -> dict:
     return result
 
 
+@contextmanager
+def shared_bus(wait=5):
+    """The app and the live screen take turns: one device job (or one frame) at a time."""
+    if sys.platform != 'win32':
+        yield
+        return
+    import ctypes
+    kernel = ctypes.WinDLL('kernel32')
+    kernel.CreateMutexW.restype = ctypes.c_void_p
+    handle = ctypes.c_void_p(kernel.CreateMutexW(None, False, 'Local\\x68-settings-bus'))
+    try:
+        # 0 = free, 0x80 = the previous owner ended without releasing; both are ours now.
+        if kernel.WaitForSingleObject(handle, int(wait * 1000)) not in (0, 0x80):
+            raise ProtocolError('The keyboard is busy with another X68 program. Try again.')
+        try:
+            yield
+        finally:
+            kernel.ReleaseMutex(handle)
+    finally:
+        kernel.CloseHandle(handle)
+
+
 class X68Client:
     def __init__(self, backend: Any = None):
         if backend is None:
@@ -188,7 +211,7 @@ class X68Client:
             }
 
     def query_version(self) -> dict:
-        with self.lock:
+        with self.lock, shared_bus():
             if time.monotonic() - self.last_query < 2:
                 raise ProtocolError("Wait at least 2 seconds between queries.")
             vendor = self._vendor_device(wireless=True)

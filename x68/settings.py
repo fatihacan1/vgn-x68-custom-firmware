@@ -6,14 +6,15 @@ Only bounded settings operations are exposed; no firmware or reset commands.
 """
 from __future__ import annotations
 
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import datetime
 import json
+import sys
 from pathlib import Path
 import struct
 import time
 
-from .protocol import enumerate_targets, interface_matches, is_wireless, collection_reports, ProtocolError
+from .protocol import enumerate_targets, interface_matches, is_wireless, collection_reports, ProtocolError, shared_bus
 
 SETTINGS_DESCRIPTOR = bytes.fromhex(
     "06 1c ff 09 92 a1 01 85 04 19 00 29 ff 15 00 26 ff 00 75 08 95 3f 81 00 "
@@ -63,6 +64,24 @@ PHYSICAL_KEY_INDICES = {
     'SPACE': 85, 'RALT': 89, 'FN': 90, 'RCTRL': 92,
     'LEFT': 93, 'DOWN': 94, 'RIGHT': 95,
 }
+
+
+# Fn already does something on these keys (stock V0113 Fn tables).
+FN_USED = {'ESC', *'1234567890', '-', '=', 'A', 'S', 'BACKSPACE', 'DELETE', 'INSERT', 'UP', 'DOWN', 'LEFT', 'RIGHT',
+           'Z', 'X', 'C', 'WIN', 'SPACE', 'TAB', 'FN', 'V', 'CTRL', 'SHIFT', 'ALT', 'RCTRL', 'RSHIFT', 'RALT'}
+SCREEN_KEY_CHOICES = {name: cell for name, cell in PHYSICAL_KEY_INDICES.items() if name not in FN_USED}
+SCREEN_KEY_DEFAULTS = (PHYSICAL_KEY_INDICES['O'], PHYSICAL_KEY_INDICES['P'])
+
+
+def check_screen_keys(previous, following):
+    if previous == following or not {previous, following} <= set(SCREEN_KEY_CHOICES.values()):
+        raise ProtocolError('Choose two different keys without another Fn function.')
+
+
+def screen_keys(params) -> tuple[int, int]:
+    """Physical cells that, held with Fn, show the previous / next screen (0.12.0)."""
+    chosen = (params[46] & 127, params[47] & 127) if params[45] == ord('Y') else (0, 0)
+    return tuple(cell or default for cell, default in zip(chosen, SCREEN_KEY_DEFAULTS))
 
 
 def settings_packet(command: int, offset=0, data=b"", size=None) -> bytes:
@@ -296,9 +315,10 @@ class SettingsClient:
         self.trace = []
 
     @contextmanager
-    def _device(self, wireless=True):
+    def _device(self, wireless=True, bus=True):
         # Bulk transfers (LCD media) pass wireless=False and stay on the cable.
-        with self.client.lock:
+        # The live screen passes bus=False and takes the bus per frame instead.
+        with self.client.lock, shared_bus() if bus else nullcontext():
             matches = [d for d in enumerate_targets(self.client.backend, wireless)
                        if d['usage_page'] == 0xFF1C and d['usage'] == 0x92 and interface_matches(d,1)]
             if len(matches) != 1:
@@ -450,6 +470,36 @@ class SettingsClient:
                     raise ProtocolError('AM/PM could not be verified over 2.4 GHz. The keyboard needs Lavender Quest 0.8.0 or newer; connect wired USB to check its firmware. '+str(error)) from error
                 raise
         return {'local_time':moment.isoformat(),'clock_fields_bcd':fields.hex(' '),'persistent_flash_write':False,'hour_format':hour_format}
+
+    def set_screen_options(self, firmware_crc, previous, following, turkish=False, sleep_light=False):
+        """Fn keys and date language of 0.12.0: parameter bytes 45-47, which stock V0113 never reads."""
+        from .firmware import LIVE_CANVAS_CRCS
+        from .media import screen_options
+        if firmware_crc not in LIVE_CANVAS_CRCS:
+            raise ProtocolError('Screen keys need Lavender Quest 0.12.0.')
+        check_screen_keys(previous, following)
+        with self._device(wireless=False) as device:
+            original = self._read(device, 5, 64)
+            desired = screen_options(original, previous, following, turkish, sleep_light)
+            if desired == original:
+                return {'changed': False}
+            backup = self._backup('lighting', original)
+            with self._transaction(device):
+                self._write(device, 6, bytes(desired))
+            if self._read(device, 5, 64)[45:64] != desired[45:64]:
+                raise ProtocolError('Screen keys readback did not match. Backup: ' + backup)
+            return {'changed': True, 'backup': backup}
+
+    def restore_screens(self, before):
+        """Put the stored screens and their options back after an update; the pictures themselves survive it."""
+        if before[45] != ord('Y') and before[45:48] != b'XS\x01':
+            return False
+        with self._device(wireless=False) as device:
+            original = self._read(device, 5, 64); desired = bytearray(original)
+            desired[33:35], desired[42:64] = before[33:35], before[42:64]
+            with self._transaction(device):
+                self._write(device, 6, bytes(desired))
+            return self._read(device, 5, 64)[42:64] == before[42:64]
 
     def _set_mapping(self, device, original, desired):
         if len(original) != 384 or len(desired) != 384:

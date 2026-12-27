@@ -34,7 +34,6 @@ TR = {
     'Measure the pack and watch it charge.': 'Bataryayı ölçün ve şarj oluşunu izleyin.',
     'Reviewed X68 builds, installed only when you say so.': 'İncelenmiş X68 sürümleri, yalnızca siz isterseniz yüklenir.',
     'Raw data, backups and the key tester.': 'Ham veriler, yedekler ve tuş test aracı.',
-    'Send an image or GIF to the 160x96 screen.': '160x96 ekrana resim veya GIF gönderin.',
     'Verified facts and open questions, ready to copy.': 'Doğrulanmış bilgiler ve açık sorular, kopyalamaya hazır.',
     'Plug in over USB. Nothing is written until you press Send.': 'USB ile bağlayın. Gönder\'e basana kadar hiçbir şey yazılmaz.',
 
@@ -260,6 +259,102 @@ TR = {
     'Choose image / GIF': 'Resim / GIF seç',
     'Upload': 'Yükle',
     'PNG, JPG, GIF, WEBP or BMP. Long GIFs are sampled to 8 frames.': 'PNG, JPG, GIF, WEBP veya BMP. Uzun GIF\'lerden 8 kare alınır.',
+    'Open GIF folder':
+        'GIF klasörünü aç',
+    'Live screen on':
+        'Canlı ekran açık',
+    'Live screen started.':
+        'Canlı ekran başlatıldı.',
+    'Stopping live screen':
+        'Canlı ekran kapatılıyor',
+    'Start the live screen with Windows':
+        'Canlı ekranı Windows ile başlat',
+    'Previous screen: Fn +':
+        'Önceki ekran: Fn +',
+    'Next screen: Fn +':
+        'Sonraki ekran: Fn +',
+    'Save options to keyboard':
+        'Seçenekleri klavyeye kaydet',
+    'Saving screen keys':
+        'Ekran tuşları kaydediliyor',
+    'Choose two different keys.':
+        'İki farklı tuş seçin.',
+    'Saved. Fn + {previous} and Fn + {next} switch screens.':
+        'Kaydedildi. Ekranlar Fn + {previous} ve Fn + {next} ile değişir.',
+    'YOUR SCREENS':
+        'EKRANLARINIZ',
+    'Pick a template for each screen, remove the ones you do not want, or add one with + (up to 5). Screen 1 is always the clock, because the keyboard can draw it by itself.':
+        'Her ekran için bir şablon seçin, istemediğinizi kaldırın veya + ile ekleyin (en fazla 5). 1. ekran her zaman saattir, çünkü klavye onu kendi başına çizebilir.',
+    'Show me:':
+        'Göster:',
+    'With the computer':
+        'Bilgisayarla',
+    'Without the computer':
+        'Bilgisayarsız',
+    'WITH THE COMPUTER':
+        'BİLGİSAYARLA',
+    'WITHOUT THE COMPUTER':
+        'BİLGİSAYARSIZ',
+    'Clock':
+        'Saat',
+    'Music':
+        'Müzik',
+    'Dispatch':
+        'Dispatch',
+    'PC status':
+        'Bilgisayar',
+    'Picture / GIF':
+        'Resim / GIF',
+    'Choose file':
+        'Dosya seç',
+    'OPTIONS':
+        'SEÇENEKLER',
+    'The live screen shows the song, notifications, Dispatch and PC status as they change. It needs the USB cable and keeps running after you close this window.':
+        "Canlı ekran şarkıyı, bildirimleri, Dispatch'i ve bilgisayar durumunu anlık gösterir. USB kablosu gerekir; bu pencereyi kapatsanız da çalışır.",
+    'The keyboard keeps the clock and a small animation for each screen in its own memory. They play when the computer or the live screen is off.':
+        'Klavye saati ve her ekran için küçük bir animasyonu kendi hafızasında tutar. Bilgisayar veya canlı ekran kapalıyken bunlar oynar.',
+    'Save to keyboard':
+        'Klavyeye kaydet',
+    'Saving to keyboard':
+        'Klavyeye kaydediliyor',
+    'Also saves the options below. Takes about 20 seconds.':
+        'Aşağıdaki seçenekleri de kaydeder. Yaklaşık 20 saniye sürer.',
+    'Language on the screen':
+        'Ekrandaki dil',
+    'Show message text in notifications':
+        'Bildirimlerde mesaj metnini göster',
+    'CPU temperature needs the free program LibreHardwareMonitor running with its web server on; Windows does not give it to normal programs.':
+        'İşlemci sıcaklığı için ücretsiz LibreHardwareMonitor programı, web sunucusu açık şekilde çalışmalı; Windows bu bilgiyi normal programlara vermez.',
+    'These play from the keyboard itself, with no computer. They show the last song, chats and numbers from this PC: press Save to keyboard to update them.':
+        "Bunlar bilgisayar olmadan, klavyenin kendisinden oynar. Bu bilgisayardaki son şarkıyı, sohbetleri ve değerleri gösterir: yenilemek için Klavyeye kaydet'e basın.",
+    'Cassette':
+        'Kaset',
+    'Bunny nap':
+        'Uyuyan tavşan',
+    'Resting PC':
+        'Dinlenen PC',
+    'Sample data. The real song, chats and numbers appear on the keyboard.':
+        'Örnek veriler. Gerçek şarkı, sohbetler ve değerler klavyede görünür.',
+    'Changed. Press Save to keyboard to finish: then Fn + the screen keys use this list too.':
+        "Değişti. Tamamlamak için Klavyeye kaydet'e basın: o zaman Fn + ekran tuşları da bu listeyi kullanır.",
+    'Fn + {previous}: previous screen     Fn + {next}: next screen':
+        'Fn + {previous}: önceki ekran     Fn + {next}: sonraki ekran',
+    'Connect the keyboard over USB with Lavender Quest 0.12.0 first.':
+        "Önce klavyeyi Lavender Quest 0.12.0 ile USB'den bağlayın.",
+    'Save these screens in the keyboard?\n\nThis replaces the pictures stored in it now. Keep USB connected until it finishes.':
+        "Bu ekranlar klavyeye kaydedilsin mi?\n\nKlavyede kayıtlı resimlerin yerine geçer. Bitene kadar USB'yi çıkarmayın.",
+    'Saved in the keyboard. These screens now work without the computer.':
+        'Klavyeye kaydedildi. Bu ekranlar artık bilgisayarsız da çalışır.',
+    'Choose what the keyboard screens show.':
+        'Klavye ekranlarında ne görüneceğini seçin.',
+    'Newest. The keyboard draws a day and night clock by itself and plays four more screens from its own memory. With the live screen on, the computer adds music, notifications, Dispatch and PC status. Fn + O and Fn + P switch screens.':
+        'En yeni. Klavye gece gündüz değişen saati kendi çizer, dört ekranı da kendi hafızasından oynatır. Canlı ekran açıkken bilgisayar müzik, bildirim, Dispatch ve bilgisayar durumunu ekler. Ekranlar Fn + O ve Fn + P ile değişir.',
+    '+ Add screen':
+        '+ Ekran ekle',
+    'Remove':
+        'Kaldır',
+    'Turn the keyboard screen off while the computer sleeps or is shut down':
+        'Bilgisayar uyurken veya kapalıyken klavye ekranını kapat',
     'SCENE': 'EKRAN GÖRÜNÜMÜ',
     'The keyboard screen shows either the clock scene or the image/GIF you upload. A new upload replaces the previous one. Press the button below to go back to the clock scene.':
         'Klavyenin ekranı ya saat sahnesini ya da yüklediğiniz resmi/GIF\'i gösterir. Yeni bir yükleme öncekinin yerine geçer. Saat sahnesine dönmek için aşağıdaki düğmeye basın.',
@@ -498,8 +593,8 @@ TR = {
     'X68.EXE, CLOCK, DAY-MO, START and READY: decorative pixel-game text. They have no function.':
         'X68.EXE, CLOCK, DAY-MO, START ve READY: piksel oyun havası veren süs yazıları. Bir işlevleri yok.',
     'The bunny blinks and the coin spins: animation only.': 'Tavşanın göz kırpması ve dönen altın para: yalnızca animasyon.',
-    'Fn + PgUp steps through the screen modes 0-4. On 0.10.0 screen 0 is the clock and screens 1-4 each show their own image (an empty one shows the clock). On older builds modes 0-3 all show the clock and mode 4 shows your image. The Screen page buttons switch directly.':
-        "Fn + PgUp 0-4 arası ekran modlarında sırayla gezer. 0.10.0'da 0. ekran saattir, 1-4. ekranların her biri kendi resmini gösterir (boş olan saati gösterir). Eski sürümlerde 0-3 arası modların hepsi saati, 4. mod resminizi gösterir. Ekran sayfasındaki düğmeler doğrudan geçiş yapar.",
+    'On 0.12.0, Fn + O and Fn + P switch screens; you can choose other keys on the Screen page. On older builds Fn + PgUp steps through the screen modes 0-4. On 0.10.0 screen 0 is the clock and screens 1-4 each show their own image (an empty one shows the clock). On older builds modes 0-3 all show the clock and mode 4 shows your image. The Screen page buttons switch directly.':
+        "0.12.0'da ekranlar Fn + O ve Fn + P ile değişir; Ekran sayfasından başka tuş seçebilirsiniz. Eski sürümlerde Fn + PgUp 0-4 arası ekran modlarında sırayla gezer. 0.10.0'da 0. ekran saattir, 1-4. ekranların her biri kendi resmini gösterir (boş olan saati gösterir). Eski sürümlerde 0-3 arası modların hepsi saati, 4. mod resminizi gösterir. Ekran sayfasındaki düğmeler doğrudan geçiş yapar.",
 
     # Screen picker
     'Show my image/GIF': 'Resmimi göster',
@@ -514,8 +609,8 @@ TR = {
 
     # Separate screens (0.10.0)
     'SEPARATE SCREENS': 'AYRI EKRANLAR',
-    'With Lavender Quest 0.10.0, screens 1-4 each show their own image or GIF and Fn + PgUp steps through them. Screen 0 is always the clock. All screens share 8 frames.':
-        'Lavender Quest 0.10.0 ile 1-4. ekranların her biri kendi resmini veya GIF\'ini gösterir; Fn + PgUp aralarında gezer. 0. ekran her zaman saattir. Tüm ekranlar toplam 8 kareyi paylaşır.',
+    'With Lavender Quest 0.10.0, screens 1-4 each show their own image or GIF. Screen 0 is always the clock. All screens share 8 frames.':
+        'Lavender Quest 0.10.0 ile 1-4. ekranların her biri kendi resmini veya GIF\'ini gösterir. 0. ekran her zaman saattir. Tüm ekranlar toplam 8 kareyi paylaşır.',
     'Screen {n}': 'Ekran {n}',
     'empty': 'boş',
     '{count} frames': '{count} kare',
@@ -531,8 +626,8 @@ TR = {
     'Choose an image for at least one screen.': 'En az bir ekran için resim seçin.',
     'Upload all four screens now?\n\nThis replaces every image on the keyboard, including a single image uploaded earlier. Keep USB connected until it finishes.':
         'Dört ekran şimdi yüklensin mi?\n\nBu, klavyedeki tüm resimlerin yerine geçer; daha önce tek başına yüklenen resim de dahil. Bitene kadar USB bağlı kalsın.',
-    'All screens uploaded. Screen {n} is showing; use the Show buttons or Fn + PgUp to switch.':
-        'Tüm ekranlar yüklendi. Şu an {n}. ekran açık; geçmek için Göster düğmelerini veya Fn + PgUp\'ı kullanın.',
+    'All screens uploaded. Screen {n} is showing; use the Show buttons to switch.':
+        'Tüm ekranlar yüklendi. Şu an {n}. ekran açık; geçmek için Göster düğmelerini kullanın.',
     'screen {n} image/GIF': '{n}. ekranın resmi/GIF\'i',
     'Screen {n} is empty on the keyboard; it shows the clock. Upload screens first.': '{n}. ekran klavyede boş, saati gösteriyor. Önce ekranları yükleyin.',
     'Uploading screens': 'Ekranlar yükleniyor',
